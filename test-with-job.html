@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Resume Analyzer with Job Description</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="file"] {
+            display: block;
+            margin-bottom: 10px;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 10px;
+            font-size: 14px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f4f4f4;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎯 AI Resume Analyzer with Job Matching</h1>
+    
+    <form id="uploadForm">
+        <div class="form-group">
+            <label for="resume">Upload Resume (PDF)*:</label>
+            <input type="file" id="resume" name="resume" accept=".pdf" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="jobDescription">Job Description (Optional):</label>
+            <textarea id="jobDescription" name="jobDescription" placeholder="Paste the job description here to see how well the resume matches...
+
+Example:
+Looking for a Full Stack Developer with:
+- 3+ years experience with Java and Spring Boot
+- Strong React.js and modern JavaScript
+- Experience with MySQL and MongoDB
+- Docker and cloud deployment knowledge
+- Excellent problem-solving skills"></textarea>
+        </div>
+        
+        <button type="submit">Analyze Resume</button>
+    </form>
+    
+    <div id="result"></div>
+    
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p class="loading">⏳ Analyzing resume... This may take 10-20 seconds...</p>';
+            
+            const formData = new FormData();
+            const resumeFile = document.getElementById('resume').files[0];
+            const jobDescription = document.getElementById('jobDescription').value;
+            
+            formData.append('resume', resumeFile);
+            if (jobDescription.trim()) {
+                formData.append('jobDescription', jobDescription);
+            }
+            
+            try {
+                const response = await fetch('http://localhost:5678/webhook/resume-analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                // Display formatted result
+                resultDiv.innerHTML = `
+                    <h2>✅ Analysis Complete!</h2>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <h2>❌ Error</h2>
+                    <p style="color: red;">${error.message}</p>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

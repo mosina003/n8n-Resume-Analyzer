@@ -1,0 +1,16 @@
+# n8n data
+.n8n/
+
+# Workflows (if you want to keep them private)
+# workflows/
+
+# Docker volumes
+n8n_data/
+
+# Environment files
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db

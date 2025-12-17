@@ -1,0 +1,214 @@
+[
+  {
+    "updatedAt": "2025-12-17T14:24:59.746Z",
+    "createdAt": "2025-12-15T19:11:29.942Z",
+    "id": "Isk1llqm5kmRq1Ip",
+    "name": "resume analyzer",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "resume-analyze",
+          "responseMode": "lastNode",
+          "options": {
+            "allowedOrigins": "*",
+            "rawBody": false
+          }
+        },
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "position": [
+          -128,
+          16
+        ],
+        "id": "8a1329ab-5595-4ddf-8421-13ec27b73699",
+        "name": "Webhook",
+        "webhookId": "d0c89912-5d94-4821-b538-804b56406b82"
+      },
+      {
+        "parameters": {
+          "operation": "pdf",
+          "binaryPropertyName": "resume",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.extractFromFile",
+        "typeVersion": 1.1,
+        "position": [
+          112,
+          16
+        ],
+        "id": "2f81c740-17cf-403c-a384-6a8c58b40b90",
+        "name": "Extract from File"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Extract the AI response from Groq\nconst groqResponse = $input.first().json.choices[0].message.content;\n\n// Try to parse JSON from the response\nlet analysis;\ntry {\n  // Remove markdown code blocks if present\n  const cleanResponse = groqResponse.replace(/```json\\n?/g, '').replace(/```\\n?/g, '');\n  analysis = JSON.parse(cleanResponse);\n} catch (error) {\n  // If parsing fails, return raw text\n  analysis = {\n    raw_response: groqResponse,\n    error: \"Could not parse JSON\"\n  };\n}\n\nreturn {\n  json: {\n    resume_analysis: analysis,\n    analyzed_at: new Date().toISOString()\n  }\n};"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          528,
+          16
+        ],
+        "id": "954c8075-8c9b-435c-ac8f-45007c5a295d",
+        "name": "Code in JavaScript"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.groq.com/openai/v1/chat/completions",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"You are an expert career counselor and ATS specialist.\\n\\n**RESUME TEXT:**\\n\" + $json.text + \"\\n\\n**JOB DESCRIPTION:**\\n\" + ($('Webhook').first().json.body?.jobDescription || \"No specific job - provide general analysis\") + \"\\n\\n**CRITICAL: If a job description is provided, you MUST include jobMatchAnalysis with matchPercentage and detailed comparison.**\\n\\n**Return JSON with these sections:**\\n\\n```json\\n{\\n  \\\"contact\\\": {\\\"name\\\": \\\"\\\", \\\"email\\\": \\\"\\\", \\\"phone\\\": \\\"\\\", \\\"location\\\": \\\"\\\", \\\"linkedin\\\": \\\"\\\", \\\"github\\\": \\\"\\\", \\\"portfolio\\\": \\\"\\\"},\\n  \\n  \\\"education\\\": [{\\\"degree\\\": \\\"\\\", \\\"college\\\": \\\"\\\", \\\"cgpa\\\": 0, \\\"years\\\": \\\"\\\"}],\\n  \\n  \\\"skills\\\": {\\n    \\\"programmingLanguages\\\": [],\\n    \\\"webTechnologies\\\": [],\\n    \\\"databases\\\": [],\\n    \\\"frameworks\\\": [],\\n    \\\"tools\\\": [],\\n    \\\"cloudServices\\\": [],\\n    \\\"softSkills\\\": []\\n  },\\n  \\n  \\\"experience\\\": [{\\\"title\\\": \\\"\\\", \\\"technologies\\\": [], \\\"description\\\": \\\"\\\"}],\\n  \\n  \\\"careerGuidance\\\": {\\n    \\\"topCareerPaths\\\": [],\\n    \\\"bestFit\\\": {\\\"career\\\": \\\"\\\", \\\"reason\\\": \\\"\\\"},\\n    \\\"alternativePaths\\\": []\\n  },\\n  \\n  \\\"skillGapAnalysis\\\": {\\n    \\\"strongSkills\\\": [],\\n    \\\"partialSkills\\\": [],\\n    \\\"missingSkills\\\": [],\\n    \\\"niceToHaveSkills\\\": []\\n  },\\n  \\n  \\\"jobMatchAnalysis\\\": {\\n    \\\"matchPercentage\\\": 0,\\n    \\\"matchedRequirements\\\": [],\\n    \\\"missingRequirements\\\": [],\\n    \\\"recommendations\\\": [],\\n    \\\"competitiveAdvantages\\\": [],\\n    \\\"hiringChance\\\": \\\"high/medium/low\\\",\\n    \\\"salaryExpectation\\\": \\\"estimated range based on skills and experience\\\"\\n  },\\n  \\n  \\\"learningRoadmap\\\": {\\n    \\\"month1\\\": {\\\"focus\\\": \\\"\\\", \\\"topics\\\": [], \\\"resources\\\": []},\\n    \\\"month2\\\": {\\\"focus\\\": \\\"\\\", \\\"topics\\\": [], \\\"resources\\\": []},\\n    \\\"month3\\\": {\\\"focus\\\": \\\"\\\", \\\"topics\\\": [], \\\"resources\\\": []}\\n  },\\n  \\n  \\\"resumeImprovements\\\": {\\n    \\\"formatSuggestions\\\": [],\\n    \\\"contentImprovements\\\": [],\\n    \\\"atsOptimization\\\": [],\\n    \\\"projectDescriptionTips\\\": []\\n  },\\n  \\n  \\\"overallRating\\\": 0,\\n  \\\"summary\\\": \\\"\\\"\\n}\\n```\\n\\n**Return ONLY the JSON object. No markdown formatting.**\") }}\n    }\n  ]\n}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          320,
+          16
+        ],
+        "id": "c3069520-cdca-47d6-a990-011e9b953282",
+        "name": "HTTP Request"
+      },
+      {
+        "parameters": {
+          "operation": "insert",
+          "collection": "analyses",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.mongoDb",
+        "typeVersion": 1.2,
+        "position": [
+          736,
+          16
+        ],
+        "id": "c7f40bf5-3ab9-4ca9-a3ea-b11b27cf7ba4",
+        "name": "Insert documents",
+        "credentials": {
+          "mongoDb": {
+            "id": "Yfi0EDwdsTgspByF",
+            "name": "MongoDB account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "// Get the analysis data from the Code node (2 nodes back)\nconst analysisData = $('Code in JavaScript').first().json;\n\n// Return the full analysis\nreturn {\n  json: analysisData\n};"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          944,
+          16
+        ],
+        "id": "0a34b26a-ea1f-4fc7-a2a7-58f7af9bb547",
+        "name": "Code in JavaScript1"
+      }
+    ],
+    "connections": {
+      "Webhook": {
+        "main": [
+          [
+            {
+              "node": "Extract from File",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extract from File": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code in JavaScript": {
+        "main": [
+          [
+            {
+              "node": "Insert documents",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTTP Request": {
+        "main": [
+          [
+            {
+              "node": "Code in JavaScript",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Insert documents": {
+        "main": [
+          [
+            {
+              "node": "Code in JavaScript1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "d52ade06-3650-47ef-8eb6-80618e160985",
+    "activeVersionId": "d52ade06-3650-47ef-8eb6-80618e160985",
+    "versionCounter": 58,
+    "triggerCount": 1,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2025-12-15T19:11:29.950Z",
+        "createdAt": "2025-12-15T19:11:29.950Z",
+        "role": "workflow:owner",
+        "workflowId": "Isk1llqm5kmRq1Ip",
+        "projectId": "ish1LxwAaCyGUt6o",
+        "project": {
+          "updatedAt": "2025-12-15T19:10:28.358Z",
+          "createdAt": "2025-12-15T19:09:40.876Z",
+          "id": "ish1LxwAaCyGUt6o",
+          "name": "Mosina S <mosinaaafiya@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null
+        }
+      }
+    ]
+  }
+]
